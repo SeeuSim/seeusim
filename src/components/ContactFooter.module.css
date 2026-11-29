@@ -79,8 +79,7 @@
 .panel {
   margin-top: 1.35rem;
   padding: 1.3rem;
-  background: rgba(251, 250, 246, 0.92);
-  backdrop-filter: blur(6px);
+  background: rgba(251, 250, 246, 0.95);
   border: 1px solid var(--color-rule-strong);
   border-radius: var(--radius-xs);
   display: flex;

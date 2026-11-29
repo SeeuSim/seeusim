@@ -1,35 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
 import { PROFILE } from '../data/portfolio';
 import { downloadPhoneFreeResumePdf } from '../utils/generateResumePdf';
-import { createStableViewportHeight, isCoarsePointerDevice } from '../utils/viewport';
+import { createStableViewportHeight } from '../utils/viewport';
 import { GitHubIcon, LinkedInIcon } from './Icons';
-import { OpArtChamber, type ChamberState } from './OpArtChamber';
+import { OpArtChamber, type ChamberHandle } from './OpArtChamber';
 import styles from './Header.module.css';
 
 export function Header() {
   const headerRef = useRef<HTMLElement | null>(null);
-  const targetRef = useRef<ChamberState>({ pointerX: 0.18, pointerY: -0.06, scrollProgress: 0 });
-  const currentRef = useRef<ChamberState>({ pointerX: 0.18, pointerY: -0.06, scrollProgress: 0 });
-  const startLoopRef = useRef<(() => void) | null>(null);
+  const chamberRef = useRef<ChamberHandle | null>(null);
+  const visibleRef = useRef(true);
+  const targetRef = useRef({ pointerX: 0, pointerY: 0, scroll: 0 });
+  const currentRef = useRef({ pointerX: 0, pointerY: 0, scroll: 0 });
+  const kickRef = useRef<(() => void) | null>(null);
 
-  const [chamber, setChamber] = useState<ChamberState>({
-    pointerX: 0.18,
-    pointerY: -0.06,
-    scrollProgress: 0,
-  });
   const [generatingPdf, setGeneratingPdf] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      isCoarsePointerDevice()
-    ) {
-      return;
-    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+    const el = headerRef.current;
     const viewport = createStableViewportHeight();
     let rafId = 0;
+
+    const io =
+      el && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              visibleRef.current = entries[0]?.isIntersecting ?? true;
+            },
+            { rootMargin: '120px 0px' },
+          )
+        : null;
+    if (io && el) io.observe(el);
 
     const tick = () => {
       rafId = 0;
@@ -37,47 +41,46 @@ export function Header() {
       const tgt = targetRef.current;
       const dx = tgt.pointerX - cur.pointerX;
       const dy = tgt.pointerY - cur.pointerY;
-      const ds = tgt.scrollProgress - cur.scrollProgress;
+      const ds = tgt.scroll - cur.scroll;
 
       if (Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001 || Math.abs(ds) > 0.001) {
-        const next: ChamberState = {
-          pointerX: cur.pointerX + dx * 0.1,
-          pointerY: cur.pointerY + dy * 0.1,
-          scrollProgress: cur.scrollProgress + ds * 0.14,
-        };
-        currentRef.current = next;
-        setChamber(next);
+        cur.pointerX += dx * 0.1;
+        cur.pointerY += dy * 0.1;
+        cur.scroll += ds * 0.16;
+        chamberRef.current?.update(cur.pointerX, cur.pointerY, cur.scroll);
         rafId = window.requestAnimationFrame(tick);
       }
     };
 
     const kick = () => {
-      if (!rafId) {
+      if (!rafId && visibleRef.current) {
         rafId = window.requestAnimationFrame(tick);
       }
     };
 
-    startLoopRef.current = kick;
+    kickRef.current = kick;
 
-    const handleScroll = () => {
+    const onScroll = () => {
+      if (!visibleRef.current) return;
       const maxScroll = Math.max(viewport.getHeight() * 0.95, 1);
-      targetRef.current.scrollProgress = Math.min(Math.max(window.scrollY / maxScroll, 0), 1.5);
+      targetRef.current.scroll = Math.min(Math.max(window.scrollY / maxScroll, 0), 1.4);
       kick();
     };
 
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
-      startLoopRef.current = null;
+      kickRef.current = null;
+      io?.disconnect();
       viewport.cleanup();
-      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
 
-  const updatePointerTarget = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType === 'touch' || isCoarsePointerDevice()) return;
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'touch') return;
     const el = headerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -85,7 +88,7 @@ export function Header() {
     const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
     targetRef.current.pointerX = Math.max(-1, Math.min(1, nx));
     targetRef.current.pointerY = Math.max(-1, Math.min(1, ny));
-    startLoopRef.current?.();
+    kickRef.current?.();
   };
 
   const handleDownloadResume = async (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -103,15 +106,15 @@ export function Header() {
       ref={headerRef}
       className={styles.headerBand}
       id="top"
-      onPointerMove={updatePointerTarget}
+      onPointerMove={handlePointerMove}
       onPointerLeave={(e) => {
         if (e.pointerType === 'touch') return;
-        targetRef.current.pointerX = 0.18;
-        targetRef.current.pointerY = -0.06;
-        startLoopRef.current?.();
+        targetRef.current.pointerX = 0;
+        targetRef.current.pointerY = 0;
+        kickRef.current?.();
       }}
     >
-      <OpArtChamber state={chamber} />
+      <OpArtChamber ref={chamberRef} />
 
       <div className={styles.inner}>
         <div className={styles.topBar}>

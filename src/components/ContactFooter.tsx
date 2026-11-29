@@ -2,47 +2,58 @@ import { useEffect, useRef, useState } from 'react';
 import { PROFILE } from '../data/portfolio';
 import { openProtectedMailClient, revealProtectedEmail } from '../utils/contactProtection';
 import { downloadPhoneFreeResumePdf } from '../utils/generateResumePdf';
-import { createStableViewportHeight, isCoarsePointerDevice } from '../utils/viewport';
+import { createStableViewportHeight } from '../utils/viewport';
 import { GitHubIcon, LinkedInIcon } from './Icons';
-import { IsometricLattice } from './IsometricLattice';
+import { IsometricLattice, type IsometricHandle } from './IsometricLattice';
 import styles from './ContactFooter.module.css';
 
 export function ContactFooter() {
   const footerRef = useRef<HTMLElement | null>(null);
+  const latticeRef = useRef<IsometricHandle | null>(null);
+  const visibleRef = useRef(false);
+
   const [revealedEmail, setRevealedEmail] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
-  const [scrollShift, setScrollShift] = useState(0);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      isCoarsePointerDevice()
-    ) {
-      return;
-    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+    const el = footerRef.current;
     const viewport = createStableViewportHeight();
     let rafId = 0;
 
     const update = () => {
       rafId = 0;
-      const el = footerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const vh = viewport.getHeight();
       const progress = Math.max(0, Math.min(1, (vh - rect.top) / (vh + rect.height)));
-      setScrollShift(progress - 0.5);
+      latticeRef.current?.update(progress - 0.5);
     };
 
     const onScroll = () => {
+      if (!visibleRef.current) return;
       if (!rafId) rafId = window.requestAnimationFrame(update);
     };
+
+    const io =
+      el && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              visibleRef.current = entries[0]?.isIntersecting ?? false;
+              if (visibleRef.current) update();
+            },
+            { rootMargin: '160px 0px' },
+          )
+        : null;
+    if (io && el) io.observe(el);
 
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
+      io?.disconnect();
       viewport.cleanup();
       window.removeEventListener('scroll', onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
@@ -88,7 +99,7 @@ export function ContactFooter() {
       className={styles.footerBand}
       aria-labelledby="contact-heading"
     >
-      <IsometricLattice inverted={false} scrollShift={scrollShift} />
+      <IsometricLattice ref={latticeRef} />
 
       <div className={styles.inner}>
         <div className={styles.sectionHeader}>

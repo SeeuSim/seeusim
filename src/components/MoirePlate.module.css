@@ -4,6 +4,7 @@
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  contain: layout paint;
   background: var(--color-plate-bg);
 }
 

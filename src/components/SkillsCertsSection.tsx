@@ -1,85 +1,102 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { CERTIFICATIONS, EDUCATION, SKILL_GROUPS } from '../data/portfolio';
 import { useScrollReveal } from '../utils/useScrollReveal';
-import { createStableViewportHeight, isCoarsePointerDevice } from '../utils/viewport';
+import { createStableViewportHeight } from '../utils/viewport';
 import marginStyles from './MarginFrame.module.css';
-import { TopographicMargin } from './TopographicMargin';
-import { VernierRail } from './VernierRail';
+import { TopographicMargin, type TopographicHandle } from './TopographicMargin';
+import { VernierRail, type VernierHandle } from './VernierRail';
 import styles from './SkillsCertsSection.module.css';
 
 export function SkillsCertsSection() {
   const bandRef = useRef<HTMLElement | null>(null);
+  const topoRef = useRef<TopographicHandle | null>(null);
+  const vernierRef = useRef<VernierHandle | null>(null);
+  const visibleRef = useRef(false);
+  const targetRef = useRef({ scroll: 0.25, pointerX: 0 });
+  const currentRef = useRef({ scroll: 0.25, pointerX: 0 });
+  const kickRef = useRef<(() => void) | null>(null);
   const reveal = useScrollReveal<HTMLDivElement>();
-  const targetPtrRef = useRef(0);
-  const currentPtrRef = useRef(0);
-  const startLoopRef = useRef<(() => void) | null>(null);
-
-  const [scrollProgress, setScrollProgress] = useState(0.25);
-  const [pointerX, setPointerX] = useState(0);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      isCoarsePointerDevice()
-    ) {
-      return;
-    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+    const el = bandRef.current;
     const viewport = createStableViewportHeight();
-    let scrollRaf = 0;
-    let ptrRaf = 0;
+    let rafId = 0;
 
-    const tickPointer = () => {
-      ptrRaf = 0;
-      const dx = targetPtrRef.current - currentPtrRef.current;
-      if (Math.abs(dx) > 0.001) {
-        currentPtrRef.current += dx * 0.095;
-        setPointerX(currentPtrRef.current);
-        ptrRaf = window.requestAnimationFrame(tickPointer);
+    const tick = () => {
+      rafId = 0;
+      const cur = currentRef.current;
+      const tgt = targetRef.current;
+      const ds = tgt.scroll - cur.scroll;
+      const dx = tgt.pointerX - cur.pointerX;
+
+      if (Math.abs(ds) > 0.001 || Math.abs(dx) > 0.001) {
+        cur.scroll += ds * 0.16;
+        cur.pointerX += dx * 0.1;
+        topoRef.current?.update(cur.scroll, cur.pointerX);
+        vernierRef.current?.update(cur.scroll);
+        rafId = window.requestAnimationFrame(tick);
       }
     };
 
-    const kickPointer = () => {
-      if (!ptrRaf) ptrRaf = window.requestAnimationFrame(tickPointer);
+    const kick = () => {
+      if (!rafId && visibleRef.current) {
+        rafId = window.requestAnimationFrame(tick);
+      }
     };
 
-    startLoopRef.current = kickPointer;
+    kickRef.current = kick;
 
     const updateScroll = () => {
-      scrollRaf = 0;
-      const el = bandRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const vh = viewport.getHeight();
-      const p = Math.max(0, Math.min(1, (vh * 0.68 - rect.top) / Math.max(rect.height, 1)));
-      setScrollProgress(p);
+      targetRef.current.scroll = Math.max(
+        0,
+        Math.min(1, (vh * 0.68 - rect.top) / Math.max(rect.height, 1)),
+      );
+      kick();
     };
 
+    const io =
+      el && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              visibleRef.current = entries[0]?.isIntersecting ?? false;
+              if (visibleRef.current) updateScroll();
+            },
+            { rootMargin: '160px 0px' },
+          )
+        : null;
+    if (io && el) io.observe(el);
+
     const onScroll = () => {
-      if (!scrollRaf) scrollRaf = window.requestAnimationFrame(updateScroll);
+      if (!visibleRef.current) return;
+      updateScroll();
     };
 
     updateScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
-      startLoopRef.current = null;
+      kickRef.current = null;
+      io?.disconnect();
       viewport.cleanup();
       window.removeEventListener('scroll', onScroll);
-      if (scrollRaf) window.cancelAnimationFrame(scrollRaf);
-      if (ptrRaf) window.cancelAnimationFrame(ptrRaf);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType === 'touch' || isCoarsePointerDevice()) return;
+    if (e.pointerType === 'touch') return;
     const el = bandRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    targetPtrRef.current = Math.max(-1, Math.min(1, nx));
-    startLoopRef.current?.();
+    targetRef.current.pointerX = Math.max(-1, Math.min(1, nx));
+    kickRef.current?.();
   };
 
   return (
@@ -91,17 +108,15 @@ export function SkillsCertsSection() {
       onPointerMove={handlePointerMove}
       onPointerLeave={(e) => {
         if (e.pointerType === 'touch') return;
-        targetPtrRef.current = 0;
-        startLoopRef.current?.();
+        targetRef.current.pointerX = 0;
+        kickRef.current?.();
       }}
     >
-      {/* Full-width blended Isometric Topographic Relief backdrop */}
-      <TopographicMargin scrollProgress={scrollProgress} pointerX={pointerX} />
+      <TopographicMargin ref={topoRef} />
 
       <div className={marginStyles.grid}>
         <div className={marginStyles.marginLeft} aria-hidden="true" />
 
-        {/* Center editorial column (dead-center 820px) */}
         <div
           ref={reveal.ref}
           className={[marginStyles.centerCol, styles.section, reveal.className]
@@ -116,7 +131,6 @@ export function SkillsCertsSection() {
             </h2>
           </div>
 
-          {/* Education */}
           <div className={styles.subBlock}>
             <h3 className={styles.subHeading}>Education</h3>
             <div className={styles.eduCard}>
@@ -135,7 +149,6 @@ export function SkillsCertsSection() {
             </div>
           </div>
 
-          {/* Technical Stack */}
           <div className={styles.subBlock}>
             <h3 className={styles.subHeading}>Technical Stack</h3>
             <div className={styles.skillsGrid}>
@@ -148,7 +161,6 @@ export function SkillsCertsSection() {
             </div>
           </div>
 
-          {/* Curated Certifications */}
           <div className={styles.subBlock}>
             <h3 className={styles.subHeading}>Selected Certifications &amp; Merits</h3>
             <ul className={styles.certList}>
@@ -179,9 +191,8 @@ export function SkillsCertsSection() {
           </div>
         </div>
 
-        {/* Right margin (wide desktop >= 1200px): sticky Vernier scroll-progress rail */}
         <div className={marginStyles.marginRight}>
-          <VernierRail label="CRED · ISO-Z" progress={scrollProgress} side="right" />
+          <VernierRail ref={vernierRef} label="CRED · ISO-Z" side="right" />
         </div>
       </div>
     </section>

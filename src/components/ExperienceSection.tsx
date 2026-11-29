@@ -1,46 +1,58 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { EXPERIENCE } from '../data/portfolio';
 import { useScrollReveal } from '../utils/useScrollReveal';
-import { createStableViewportHeight, isCoarsePointerDevice } from '../utils/viewport';
-import { EscherElevation } from './EscherElevation';
+import { createStableViewportHeight } from '../utils/viewport';
+import { EscherElevation, type EscherHandle } from './EscherElevation';
 import marginStyles from './MarginFrame.module.css';
-import { VernierRail } from './VernierRail';
+import { VernierRail, type VernierHandle } from './VernierRail';
 import styles from './ExperienceSection.module.css';
 
 export function ExperienceSection() {
   const bandRef = useRef<HTMLElement | null>(null);
+  const escherRef = useRef<EscherHandle | null>(null);
+  const vernierRef = useRef<VernierHandle | null>(null);
+  const visibleRef = useRef(false);
   const reveal = useScrollReveal<HTMLDivElement>();
-  const [scrollProgress, setScrollProgress] = useState(0.2);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      isCoarsePointerDevice()
-    ) {
-      return;
-    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+    const el = bandRef.current;
     const viewport = createStableViewportHeight();
     let rafId = 0;
 
     const update = () => {
       rafId = 0;
-      const el = bandRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const vh = viewport.getHeight();
       const p = Math.max(0, Math.min(1, (vh * 0.65 - rect.top) / Math.max(rect.height, 1)));
-      setScrollProgress(p);
+      escherRef.current?.update(p);
+      vernierRef.current?.update(p);
     };
 
     const onScroll = () => {
+      if (!visibleRef.current) return;
       if (!rafId) rafId = window.requestAnimationFrame(update);
     };
+
+    const io =
+      el && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              visibleRef.current = entries[0]?.isIntersecting ?? false;
+              if (visibleRef.current) update();
+            },
+            { rootMargin: '160px 0px' },
+          )
+        : null;
+    if (io && el) io.observe(el);
 
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
+      io?.disconnect();
       viewport.cleanup();
       window.removeEventListener('scroll', onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
@@ -54,16 +66,13 @@ export function ExperienceSection() {
       className={marginStyles.band}
       aria-labelledby="experience-heading"
     >
-      {/* Full-width blended Axonometric Escher backdrop */}
-      <EscherElevation scrollProgress={scrollProgress} />
+      <EscherElevation ref={escherRef} />
 
       <div className={marginStyles.grid}>
-        {/* Left margin (wide desktop >= 1200px): sticky Vernier scroll-progress rail */}
         <div className={marginStyles.marginLeft}>
-          <VernierRail label="EXP · 2026 — 2023" progress={scrollProgress} side="left" />
+          <VernierRail ref={vernierRef} label="EXP · 2026 — 2023" side="left" />
         </div>
 
-        {/* Center editorial column (dead-center 820px) */}
         <div
           ref={reveal.ref}
           className={[marginStyles.centerCol, styles.section, reveal.className]
