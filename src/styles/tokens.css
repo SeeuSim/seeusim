@@ -1,0 +1,58 @@
+/* ==========================================================================
+   Design Tokens — Warm Archival Light + Crisp Ink
+   Edit this single file to adjust colors, typography, spacing, or motion.
+   ========================================================================== */
+
+:root {
+  /* Surfaces */
+  --color-paper: #f6f4ee;
+  --color-paper-elevated: #fbfaf6;
+  --color-paper-recessed: #ece8de;
+  --color-plate-bg: #f1eee6;
+
+  /* Ink & Hierarchy */
+  --color-ink: #161614;
+  --color-ink-secondary: #43423d;
+  --color-ink-muted: #68665e;
+  --color-ink-faint: rgba(22, 22, 20, 0.24);
+
+  /* Rules & Borders */
+  --color-rule: rgba(22, 22, 20, 0.14);
+  --color-rule-strong: rgba(22, 22, 20, 0.28);
+
+  /* Single Restrained Editorial Accent (Cobalt Print Ink) */
+  --color-accent: #1b43b8;
+  --color-accent-hover: #13318b;
+  --color-accent-soft: rgba(27, 67, 184, 0.08);
+  --color-accent-border: rgba(27, 67, 184, 0.32);
+
+  /* Typography */
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type Scale */
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-base: 0.96875rem; /* 15.5px */
+  --text-md: 1.0625rem;    /* 17px */
+  --text-lg: 1.25rem;      /* 20px */
+  --text-xl: 1.625rem;     /* 26px */
+  --text-display: clamp(2.15rem, 4.4vw, 3.1rem);
+
+  /* Layout & Rhythm */
+  --container-max: 820px;
+  --gutter: clamp(1.15rem, 4vw, 2.5rem);
+  --section-gap: clamp(3.25rem, 6.5vw, 5.25rem);
+
+  /* Radii (crisp architectural edges) */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 160ms;
+  --duration-base: 280ms;
+  --duration-slow: 560ms;
+}

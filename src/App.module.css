@@ -1,0 +1,38 @@
+.page {
+  width: 100%;
+  overflow-x: clip;
+}
+
+.band {
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+}
+
+.bandAmbient {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-top: 1px solid var(--color-rule);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.bandFooter {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-top: 1px solid var(--color-rule);
+}
+
+.container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: calc(var(--container-max) + var(--gutter) * 2);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.main {
+  display: block;
+}

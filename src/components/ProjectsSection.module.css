@@ -1,0 +1,240 @@
+.band {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-top: 1px solid var(--color-rule);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: calc(var(--container-max) + var(--gutter) * 2);
+  margin: 0 auto;
+  padding: clamp(3rem, 6vw, 4.75rem) var(--gutter);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-rule-strong);
+  margin-bottom: 1.5rem;
+}
+
+.titleGroup {
+  display: flex;
+  align-items: baseline;
+  gap: 0.85rem;
+}
+
+.sectionIndex {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-accent);
+  letter-spacing: 0.06em;
+}
+
+.sectionTitle {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--text-xl);
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.filterBtn {
+  appearance: none;
+  background: rgba(251, 250, 246, 0.84);
+  backdrop-filter: blur(4px);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-xs);
+  padding: 0.22rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  color: var(--color-ink-secondary);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) ease, color var(--duration-fast) ease,
+    background var(--duration-fast) ease;
+}
+
+.filterBtn:hover {
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+}
+
+.filterBtnActive {
+  border-color: var(--color-accent);
+  background: rgba(233, 238, 249, 0.94);
+  color: var(--color-accent);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+/* Frosted archival paper cards float cleanly above the kinetic moiré lattice */
+.card {
+  position: relative;
+  padding: 1.25rem 1.35rem;
+  background: rgba(251, 250, 246, 0.89);
+  backdrop-filter: blur(5px);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-xs);
+  transition: border-color var(--duration-fast) ease, transform var(--duration-base) var(--ease-out-expo),
+    box-shadow var(--duration-base) var(--ease-out-expo), background var(--duration-fast) ease;
+}
+
+.card:hover {
+  background: rgba(251, 250, 246, 0.96);
+  border-color: var(--color-ink);
+  transform: translateY(-2px);
+  box-shadow: 4px 4px 0 0 rgba(22, 22, 20, 0.08);
+}
+
+.cardTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45rem 1rem;
+}
+
+.nameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.75rem;
+}
+
+.projectName {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.domainTag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.cardMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.stars {
+  color: var(--color-ink-secondary);
+}
+
+.repoLink {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.repoLink:hover {
+  color: var(--color-accent);
+}
+
+.tagline {
+  margin-top: 0.35rem;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-ink-secondary);
+}
+
+.summary {
+  margin-top: 0.6rem;
+  font-size: var(--text-base);
+  color: var(--color-ink-secondary);
+  line-height: 1.62;
+}
+
+.notesToggle {
+  margin-top: 0.75rem;
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  color: var(--color-accent);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.notesToggle:hover {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.archNote {
+  margin-top: 0.65rem;
+  padding: 0.7rem 0.9rem;
+  border-left: 2px solid var(--color-accent);
+  background: rgba(246, 244, 238, 0.95);
+  font-size: var(--text-sm);
+  color: var(--color-ink-secondary);
+  line-height: 1.58;
+}
+
+.stackRow {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.stackTag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 0.14rem 0.45rem;
+  background: var(--color-paper-recessed);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-xs);
+  color: var(--color-ink-secondary);
+}
+
+.opticsCaption {
+  margin-top: 1.5rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--color-rule);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.phaseReadout {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+}

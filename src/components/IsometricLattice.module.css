@@ -1,0 +1,41 @@
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--color-paper-recessed);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0.34;
+}
+
+.facet {
+  transition: fill 440ms var(--ease-out-expo), opacity 440ms var(--ease-out-expo);
+}
+
+/* Transparency veil keeping footer text and controls cleanly legible */
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(246, 244, 238, 0.97) 0%,
+      rgba(246, 244, 238, 0.61) 24%,
+      rgba(246, 244, 238, 0.67) 78%,
+      rgba(246, 244, 238, 0.97) 100%
+    );
+}
+
+@media (max-width: 680px) {
+  .svg {
+    opacity: 0.28;
+  }
+}

@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState } from 'react';
+import { PROFILE } from '../data/portfolio';
+import { openProtectedMailClient, revealProtectedEmail } from '../utils/contactProtection';
+import { downloadPhoneFreeResumePdf } from '../utils/generateResumePdf';
+import { IsometricLattice } from './IsometricLattice';
+import styles from './ContactFooter.module.css';
+
+export function ContactFooter() {
+  const footerRef = useRef<HTMLElement | null>(null);
+  const [revealedEmail, setRevealedEmail] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [scrollShift, setScrollShift] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const el = footerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      const progress = Math.max(0, Math.min(1, (vh - rect.top) / (vh + rect.height)));
+      setScrollShift(progress - 0.5);
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  const handleRevealEmail = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const email = revealProtectedEmail(e.isTrusted);
+    if (email) {
+      setRevealedEmail(email);
+    }
+  };
+
+  const handleCopyEmail = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (!e.isTrusted || !revealedEmail) return;
+    try {
+      await navigator.clipboard.writeText(revealedEmail);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      // Clipboard fallback: address is selectable via user-select: all
+    }
+  };
+
+  const handleCompose = (e: React.MouseEvent<HTMLButtonElement>) => {
+    openProtectedMailClient(e.isTrusted);
+  };
+
+  const handleDownloadPdf = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (!e.isTrusted || generatingPdf) return;
+    setGeneratingPdf(true);
+    try {
+      await downloadPhoneFreeResumePdf(e.isTrusted);
+    } finally {
+      setGeneratingPdf(false);
+    }
+  };
+
+  return (
+    <footer
+      ref={footerRef}
+      id="contact"
+      className={styles.footerBand}
+      aria-labelledby="contact-heading"
+    >
+      <IsometricLattice inverted={false} scrollShift={scrollShift} />
+
+      <div className={styles.inner}>
+        <div className={styles.sectionHeader}>
+          <div className={styles.titleGroup}>
+            <span className={styles.sectionIndex}>04</span>
+            <h2 id="contact-heading" className={styles.sectionTitle}>
+              Contact &amp; Resume
+            </h2>
+          </div>
+        </div>
+
+        <p className={styles.intro}>{PROFILE.focusNote}</p>
+
+        <div className={styles.panel}>
+          <div className={styles.controlRow}>
+            {!revealedEmail ? (
+              <button type="button" className={styles.primaryBtn} onClick={handleRevealEmail}>
+                Reveal Email Address
+              </button>
+            ) : (
+              <div className={styles.revealedBox} aria-live="polite">
+                <span className={styles.emailText}>{revealedEmail}</span>
+                <button type="button" className={styles.miniBtn} onClick={handleCopyEmail}>
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+                <button type="button" className={styles.miniBtn} onClick={handleCompose}>
+                  Compose ↗
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className={styles.controlRow}>
+            <button
+              type="button"
+              className={styles.secondaryBtn}
+              onClick={handleDownloadPdf}
+              disabled={generatingPdf}
+            >
+              {generatingPdf ? 'Preparing PDF…' : 'Download Phone-Free Resume PDF ↓'}
+            </button>
+
+            <a
+              href={PROFILE.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.secondaryBtn}
+            >
+              GitHub ↗
+            </a>
+
+            <a
+              href={PROFILE.linkedinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.secondaryBtn}
+            >
+              LinkedIn ↗
+            </a>
+          </div>
+
+          <p className={styles.privacyNote}>
+            Anti-spam note: email is assembled client-side only on interaction, phone number is
+            omitted from the site and generated PDF, and scraper crawlers are disallowed in
+            robots.txt.
+          </p>
+        </div>
+
+        <div className={styles.colophon}>
+          <span>© 2026 {PROFILE.name} · Singapore</span>
+          <a href="#top" className={styles.topLink}>
+            Back to top ↑
+          </a>
+        </div>
+      </div>
+    </footer>
+  );
+}

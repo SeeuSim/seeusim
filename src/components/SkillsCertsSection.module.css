@@ -1,0 +1,185 @@
+.section {
+  width: 100%;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 0.85rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-rule-strong);
+  margin-bottom: 1.75rem;
+}
+
+.sectionIndex {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-accent);
+  letter-spacing: 0.06em;
+}
+
+.sectionTitle {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--text-xl);
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+}
+
+.subBlock {
+  margin-bottom: 2.25rem;
+}
+
+.subBlock:last-child {
+  margin-bottom: 0;
+}
+
+.subHeading {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+  margin-bottom: 0.9rem;
+}
+
+/* Education */
+.eduCard {
+  display: grid;
+  grid-template-columns: 185px 1fr;
+  gap: 0.45rem 2rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--color-paper-elevated);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-xs);
+}
+
+@media (max-width: 680px) {
+  .eduCard {
+    grid-template-columns: 1fr;
+  }
+}
+
+.eduPeriod {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+  padding-top: 0.2rem;
+}
+
+.eduSchool {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.eduDegree {
+  margin-top: 0.2rem;
+  font-size: var(--text-base);
+  color: var(--color-ink-secondary);
+}
+
+.eduMeta {
+  margin-top: 0.55rem;
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+  line-height: 1.55;
+}
+
+/* Skills Matrix */
+.skillsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2rem 1.75rem;
+}
+
+@media (max-width: 680px) {
+  .skillsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.skillGroup {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-rule);
+}
+
+.skillCategory {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+  margin-bottom: 0.45rem;
+}
+
+.skillItems {
+  font-size: var(--text-sm);
+  color: var(--color-ink-secondary);
+  line-height: 1.65;
+}
+
+/* Certifications Table */
+.certList {
+  list-style: none;
+  padding: 0;
+  border-top: 1px solid var(--color-rule);
+}
+
+.certRow {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 0.35rem 1.25rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+@media (max-width: 620px) {
+  .certRow {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.certMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+}
+
+.certName {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.certIssuer {
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.certDate {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 620px) {
+  .certDate {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+
+.certLink {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.certLink:hover {
+  color: var(--color-accent-hover);
+}
