@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PROFILE } from '../data/portfolio';
 import { downloadPhoneFreeResumePdf } from '../utils/generateResumePdf';
+import { createStableViewportHeight, isCoarsePointerDevice } from '../utils/viewport';
 import { GitHubIcon, LinkedInIcon } from './Icons';
 import { OpArtChamber, type ChamberState } from './OpArtChamber';
 import styles from './Header.module.css';
@@ -9,6 +10,7 @@ export function Header() {
   const headerRef = useRef<HTMLElement | null>(null);
   const targetRef = useRef<ChamberState>({ pointerX: 0.18, pointerY: -0.06, scrollProgress: 0 });
   const currentRef = useRef<ChamberState>({ pointerX: 0.18, pointerY: -0.06, scrollProgress: 0 });
+  const startLoopRef = useRef<(() => void) | null>(null);
 
   const [chamber, setChamber] = useState<ChamberState>({
     pointerX: 0.18,
@@ -19,57 +21,71 @@ export function Header() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      isCoarsePointerDevice()
+    ) {
       return;
     }
 
+    const viewport = createStableViewportHeight();
     let rafId = 0;
 
-    // Continuously tracks scroll progress simultaneously alongside pointer movement
-    const handleScroll = () => {
-      const maxScroll = Math.max(window.innerHeight * 0.95, 1);
-      targetRef.current.scrollProgress = Math.min(Math.max(window.scrollY / maxScroll, 0), 1.5);
-    };
-
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-
     const tick = () => {
+      rafId = 0;
       const cur = currentRef.current;
       const tgt = targetRef.current;
       const dx = tgt.pointerX - cur.pointerX;
       const dy = tgt.pointerY - cur.pointerY;
       const ds = tgt.scrollProgress - cur.scrollProgress;
 
-      if (Math.abs(dx) > 0.0008 || Math.abs(dy) > 0.0008 || Math.abs(ds) > 0.0008) {
+      if (Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001 || Math.abs(ds) > 0.001) {
         const next: ChamberState = {
-          pointerX: cur.pointerX + dx * 0.095,
-          pointerY: cur.pointerY + dy * 0.095,
-          scrollProgress: cur.scrollProgress + ds * 0.12,
+          pointerX: cur.pointerX + dx * 0.1,
+          pointerY: cur.pointerY + dy * 0.1,
+          scrollProgress: cur.scrollProgress + ds * 0.14,
         };
         currentRef.current = next;
         setChamber(next);
+        rafId = window.requestAnimationFrame(tick);
       }
-
-      rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
+    const kick = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    startLoopRef.current = kick;
+
+    const handleScroll = () => {
+      const maxScroll = Math.max(viewport.getHeight() * 0.95, 1);
+      targetRef.current.scrollProgress = Math.min(Math.max(window.scrollY / maxScroll, 0), 1.5);
+      kick();
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
 
     return () => {
+      startLoopRef.current = null;
+      viewport.cleanup();
       window.removeEventListener('scroll', handleScroll);
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
 
-  const updatePointerTarget = (clientX: number, clientY: number) => {
+  const updatePointerTarget = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'touch' || isCoarsePointerDevice()) return;
     const el = headerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((clientY - rect.top) / rect.height) * 2 - 1;
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
     targetRef.current.pointerX = Math.max(-1, Math.min(1, nx));
     targetRef.current.pointerY = Math.max(-1, Math.min(1, ny));
+    startLoopRef.current?.();
   };
 
   const handleDownloadResume = async (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -87,11 +103,12 @@ export function Header() {
       ref={headerRef}
       className={styles.headerBand}
       id="top"
-      onPointerMove={(e) => updatePointerTarget(e.clientX, e.clientY)}
-      onPointerDown={(e) => updatePointerTarget(e.clientX, e.clientY)}
-      onPointerLeave={() => {
+      onPointerMove={updatePointerTarget}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'touch') return;
         targetRef.current.pointerX = 0.18;
         targetRef.current.pointerY = -0.06;
+        startLoopRef.current?.();
       }}
     >
       <OpArtChamber state={chamber} />

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CERTIFICATIONS, EDUCATION, SKILL_GROUPS } from '../data/portfolio';
 import { useScrollReveal } from '../utils/useScrollReveal';
+import { createStableViewportHeight, isCoarsePointerDevice } from '../utils/viewport';
 import marginStyles from './MarginFrame.module.css';
 import { TopographicMargin } from './TopographicMargin';
 import { VernierRail } from './VernierRail';
@@ -11,53 +12,74 @@ export function SkillsCertsSection() {
   const reveal = useScrollReveal<HTMLDivElement>();
   const targetPtrRef = useRef(0);
   const currentPtrRef = useRef(0);
+  const startLoopRef = useRef<(() => void) | null>(null);
 
   const [scrollProgress, setScrollProgress] = useState(0.25);
   const [pointerX, setPointerX] = useState(0);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      isCoarsePointerDevice()
+    ) {
+      return;
+    }
 
-    let rafId = 0;
+    const viewport = createStableViewportHeight();
+    let scrollRaf = 0;
+    let ptrRaf = 0;
+
+    const tickPointer = () => {
+      ptrRaf = 0;
+      const dx = targetPtrRef.current - currentPtrRef.current;
+      if (Math.abs(dx) > 0.001) {
+        currentPtrRef.current += dx * 0.095;
+        setPointerX(currentPtrRef.current);
+        ptrRaf = window.requestAnimationFrame(tickPointer);
+      }
+    };
+
+    const kickPointer = () => {
+      if (!ptrRaf) ptrRaf = window.requestAnimationFrame(tickPointer);
+    };
+
+    startLoopRef.current = kickPointer;
 
     const updateScroll = () => {
+      scrollRaf = 0;
       const el = bandRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight || 1;
+      const vh = viewport.getHeight();
       const p = Math.max(0, Math.min(1, (vh * 0.68 - rect.top) / Math.max(rect.height, 1)));
       setScrollProgress(p);
     };
 
-    updateScroll();
-    window.addEventListener('scroll', updateScroll, { passive: true });
-    window.addEventListener('resize', updateScroll, { passive: true });
-
-    const tick = () => {
-      const dx = targetPtrRef.current - currentPtrRef.current;
-      if (Math.abs(dx) > 0.001) {
-        currentPtrRef.current += dx * 0.085;
-        setPointerX(currentPtrRef.current);
-      }
-      rafId = window.requestAnimationFrame(tick);
+    const onScroll = () => {
+      if (!scrollRaf) scrollRaf = window.requestAnimationFrame(updateScroll);
     };
 
-    rafId = window.requestAnimationFrame(tick);
+    updateScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
-      window.removeEventListener('scroll', updateScroll);
-      window.removeEventListener('resize', updateScroll);
-      window.cancelAnimationFrame(rafId);
+      startLoopRef.current = null;
+      viewport.cleanup();
+      window.removeEventListener('scroll', onScroll);
+      if (scrollRaf) window.cancelAnimationFrame(scrollRaf);
+      if (ptrRaf) window.cancelAnimationFrame(ptrRaf);
     };
   }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'touch' || isCoarsePointerDevice()) return;
     const el = bandRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     targetPtrRef.current = Math.max(-1, Math.min(1, nx));
+    startLoopRef.current?.();
   };
 
   return (
@@ -67,8 +89,10 @@ export function SkillsCertsSection() {
       className={marginStyles.band}
       aria-labelledby="credentials-heading"
       onPointerMove={handlePointerMove}
-      onPointerLeave={() => {
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'touch') return;
         targetPtrRef.current = 0;
+        startLoopRef.current?.();
       }}
     >
       {/* Full-width blended Isometric Topographic Relief backdrop */}

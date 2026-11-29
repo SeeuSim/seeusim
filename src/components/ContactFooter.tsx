@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PROFILE } from '../data/portfolio';
 import { openProtectedMailClient, revealProtectedEmail } from '../utils/contactProtection';
 import { downloadPhoneFreeResumePdf } from '../utils/generateResumePdf';
+import { createStableViewportHeight, isCoarsePointerDevice } from '../utils/viewport';
 import { GitHubIcon, LinkedInIcon } from './Icons';
 import { IsometricLattice } from './IsometricLattice';
 import styles from './ContactFooter.module.css';
@@ -15,8 +16,14 @@ export function ContactFooter() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      isCoarsePointerDevice()
+    ) {
+      return;
+    }
 
+    const viewport = createStableViewportHeight();
     let rafId = 0;
 
     const update = () => {
@@ -24,7 +31,7 @@ export function ContactFooter() {
       const el = footerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight || 1;
+      const vh = viewport.getHeight();
       const progress = Math.max(0, Math.min(1, (vh - rect.top) / (vh + rect.height)));
       setScrollShift(progress - 0.5);
     };
@@ -36,6 +43,7 @@ export function ContactFooter() {
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
+      viewport.cleanup();
       window.removeEventListener('scroll', onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
     };

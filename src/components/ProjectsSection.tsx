@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PROJECTS, type ProjectItem } from '../data/portfolio';
+import { createStableViewportHeight, isCoarsePointerDevice } from '../utils/viewport';
 import { MoirePlate, type MoireState } from './MoirePlate';
 import styles from './ProjectsSection.module.css';
 
@@ -15,6 +16,7 @@ export function ProjectsSection() {
   const bandRef = useRef<HTMLElement | null>(null);
   const targetRef = useRef<MoireState>({ scrollPhase: 0.25, pointerX: 0, pointerY: 0 });
   const currentRef = useRef<MoireState>({ scrollPhase: 0.25, pointerX: 0, pointerY: 0 });
+  const startLoopRef = useRef<(() => void) | null>(null);
 
   const [selectedDomain, setSelectedDomain] = useState<'All' | ProjectItem['domain']>('All');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
@@ -22,61 +24,76 @@ export function ProjectsSection() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      isCoarsePointerDevice()
+    ) {
+      return;
+    }
 
+    const viewport = createStableViewportHeight();
     let rafId = 0;
 
-    const updateScrollTarget = () => {
-      const el = bandRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight || 1;
-      const progress = (vh - rect.top) / (vh + rect.height);
-      const clamped = Math.max(0, Math.min(1, progress));
-      targetRef.current.scrollPhase = (clamped - 0.5) * 1.8;
-    };
-
-    updateScrollTarget();
-    window.addEventListener('scroll', updateScrollTarget, { passive: true });
-    window.addEventListener('resize', updateScrollTarget, { passive: true });
-
     const tick = () => {
+      rafId = 0;
       const cur = currentRef.current;
       const tgt = targetRef.current;
       const ds = tgt.scrollPhase - cur.scrollPhase;
       const dx = tgt.pointerX - cur.pointerX;
       const dy = tgt.pointerY - cur.pointerY;
 
-      if (Math.abs(ds) > 0.0008 || Math.abs(dx) > 0.0008 || Math.abs(dy) > 0.0008) {
+      if (Math.abs(ds) > 0.001 || Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001) {
         const next: MoireState = {
           scrollPhase: cur.scrollPhase + ds * 0.14,
-          pointerX: cur.pointerX + dx * 0.09,
-          pointerY: cur.pointerY + dy * 0.09,
+          pointerX: cur.pointerX + dx * 0.1,
+          pointerY: cur.pointerY + dy * 0.1,
         };
         currentRef.current = next;
         setMoire(next);
+        rafId = window.requestAnimationFrame(tick);
       }
-
-      rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
+    const kick = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    startLoopRef.current = kick;
+
+    const updateScrollTarget = () => {
+      const el = bandRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vh = viewport.getHeight();
+      const progress = (vh - rect.top) / (vh + rect.height);
+      const clamped = Math.max(0, Math.min(1, progress));
+      targetRef.current.scrollPhase = (clamped - 0.5) * 1.8;
+      kick();
+    };
+
+    updateScrollTarget();
+    window.addEventListener('scroll', updateScrollTarget, { passive: true });
 
     return () => {
+      startLoopRef.current = null;
+      viewport.cleanup();
       window.removeEventListener('scroll', updateScrollTarget);
-      window.removeEventListener('resize', updateScrollTarget);
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
 
-  const updatePointer = (clientX: number, clientY: number) => {
+  const updatePointer = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'touch' || isCoarsePointerDevice()) return;
     const el = bandRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((clientY - rect.top) / rect.height) * 2 - 1;
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
     targetRef.current.pointerX = Math.max(-1, Math.min(1, nx));
     targetRef.current.pointerY = Math.max(-1, Math.min(1, ny));
+    startLoopRef.current?.();
   };
 
   const visibleProjects =
@@ -94,11 +111,12 @@ export function ProjectsSection() {
       ref={bandRef}
       className={styles.band}
       aria-labelledby="projects-heading"
-      onPointerMove={(e) => updatePointer(e.clientX, e.clientY)}
-      onPointerDown={(e) => updatePointer(e.clientX, e.clientY)}
-      onPointerLeave={() => {
+      onPointerMove={updatePointer}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'touch') return;
         targetRef.current.pointerX = 0;
         targetRef.current.pointerY = 0;
+        startLoopRef.current?.();
       }}
     >
       <MoirePlate state={moire} />

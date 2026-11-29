@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { EXPERIENCE } from '../data/portfolio';
 import { useScrollReveal } from '../utils/useScrollReveal';
+import { createStableViewportHeight, isCoarsePointerDevice } from '../utils/viewport';
 import { EscherElevation } from './EscherElevation';
 import marginStyles from './MarginFrame.module.css';
 import { VernierRail } from './VernierRail';
@@ -13,8 +14,14 @@ export function ExperienceSection() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      isCoarsePointerDevice()
+    ) {
+      return;
+    }
 
+    const viewport = createStableViewportHeight();
     let rafId = 0;
 
     const update = () => {
@@ -22,7 +29,7 @@ export function ExperienceSection() {
       const el = bandRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight || 1;
+      const vh = viewport.getHeight();
       const p = Math.max(0, Math.min(1, (vh * 0.65 - rect.top) / Math.max(rect.height, 1)));
       setScrollProgress(p);
     };
@@ -33,10 +40,9 @@ export function ExperienceSection() {
 
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
     return () => {
+      viewport.cleanup();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
