@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PROFILE } from '../data/portfolio';
 import { openProtectedMailClient, revealProtectedEmail } from '../utils/contactProtection';
 import { downloadPhoneFreeResumePdf } from '../utils/generateResumePdf';
+import { GitHubIcon, LinkedInIcon } from './Icons';
 import { IsometricLattice } from './IsometricLattice';
 import styles from './ContactFooter.module.css';
 
@@ -128,7 +129,8 @@ export function ContactFooter() {
               rel="noopener noreferrer"
               className={styles.secondaryBtn}
             >
-              GitHub ↗
+              <GitHubIcon />
+              <span>GitHub ↗</span>
             </a>
 
             <a
@@ -137,7 +139,8 @@ export function ContactFooter() {
               rel="noopener noreferrer"
               className={styles.secondaryBtn}
             >
-              LinkedIn ↗
+              <LinkedInIcon />
+              <span>LinkedIn ↗</span>
             </a>
           </div>
 

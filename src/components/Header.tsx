@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PROFILE } from '../data/portfolio';
 import { downloadPhoneFreeResumePdf } from '../utils/generateResumePdf';
+import { GitHubIcon, LinkedInIcon } from './Icons';
 import { OpArtChamber, type ChamberState } from './OpArtChamber';
 import styles from './Header.module.css';
 
@@ -144,7 +145,8 @@ export function Header() {
               rel="noopener noreferrer"
               className={styles.secondaryBtn}
             >
-              GitHub ↗
+              <GitHubIcon />
+              <span>GitHub ↗</span>
             </a>
 
             <a
@@ -153,7 +155,8 @@ export function Header() {
               rel="noopener noreferrer"
               className={styles.secondaryBtn}
             >
-              LinkedIn ↗
+              <LinkedInIcon />
+              <span>LinkedIn ↗</span>
             </a>
 
             <a href="#contact" className={styles.secondaryBtn}>
